@@ -1,0 +1,10 @@
+{
+    "dev": {
+        "app_function": "app.app",
+        "aws_region": "ap-southeast-1",
+        "s3_bucket": "bkkhidden",
+        "environment_variables": {
+            "FLASK_ENV": "production"
+        }
+    }
+}

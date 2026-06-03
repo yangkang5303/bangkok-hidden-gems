@@ -1,0 +1,182 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Submit a Gem — Bangkok Hidden Gems</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='styles.css') }}">
+    <link rel="icon" href="{{ url_for('static', filename='favicon.ico') }}" type="image/x-icon">
+</head>
+<body>
+
+<!-- ── Navigation ─────────────────────────────────────────── -->
+<nav class="navbar">
+    <div class="container">
+        <a href="/" class="navbar-brand">&#x1F3; Bangkok Hidden Gems</a>
+        <div class="navbar-links">
+            <a href="{{ url_for('browse') }}">Browse</a>
+            <a href="{{ url_for('submit') }}">Submit</a>
+            <a href="{{ url_for('signup') }}">Beta</a>
+        </div>
+    </div>
+</nav>
+
+<!-- ── Flash Messages ─────────────────────────────────────── -->
+{% with messages = get_flashed_messages(with_categories=true) %}
+{% if messages %}
+<div class="flash-messages">
+    {% for category, message in messages %}
+    <div class="flash-message flash-{{ category }}">{{ message }}</div>
+    {% endfor %}
+</div>
+{% endif %}
+{% endwith %}
+
+<!-- ── Submit Form Section ────────────────────────────────── -->
+<section class="section">
+    <div class="container">
+        <h1 class="section-title" style="margin-bottom:8px;">Share a Hidden Gem</h1>
+        <p class="section-subtitle">Found an amazing spot? Add it for everyone to discover.</p>
+
+        <form action="{{ url_for('submit') }}" method="post" class="form-container" id="gemForm">
+
+            <!-- Google Maps URL -->
+            <div class="form-group">
+                <label for="google_maps_url">&#x1F4CD; Google Maps Link (optional)</label>
+                <input type="url" id="google_maps_url" name="google_maps_url" placeholder="https://maps.app.goo.gl/... or https://goo.gl/..." onfocus="parseMapsUrl()">
+                <small style="color:#888;">Paste a Google Maps link to auto-fill the form</small>
+            </div>
+
+            <!-- Name (required) -->
+            <div class="form-group">
+                <label for="name">&#x26A1; Location Name *</label>
+                <input type="text" id="name" name="name" required placeholder="e.g. Secret Rooftop Bar">
+            </div>
+
+            <!-- Description -->
+            <div class="form-group">
+                <label for="description">&#x1F4DD; Description</label>
+                <textarea id="description" name="description" rows="4" placeholder="What makes this place special?"></textarea>
+            </div>
+
+            <!-- Address -->
+            <div class="form-group">
+                <label for="address">&#x1F4CD; Address</label>
+                <input type="text" id="address" name="address" placeholder="e.g. 38/1 Mahachai Rd, Bangkok">
+            </div>
+
+            <!-- Category -->
+            <div class="form-group">
+                <label for="category">&#x1F3AF; Category</label>
+                <select id="category" name="category">
+                    {% for key, cat in categories.items() %}
+                    <option value="{{ key }}">{{ cat.name }}</option>
+                    {% endfor %}
+                </select>
+            </div>
+
+            <!-- Rating -->
+            <div class="form-group">
+                <label for="rating">&#x2B50; Your Rating</label>
+                <input type="number" id="rating" name="rating" min="0" max="5" step="0.1" value="3.0" placeholder="0 - 5">
+            </div>
+
+            <!-- Photos (JSON URLs) -->
+            <div class="form-group">
+                <label for="photos">&#x1F4F7; Photo URLs (one per line, optional)</label>
+                <textarea id="photos" name="photos" rows="3" placeholder="https://example.com/photo1.jpg&#10;https://example.com/photo2.jpg"></textarea>
+            </div>
+
+            <!-- Tags -->
+            <div class="form-group">
+                <label for="tags">&#x1F4AD; Tags (comma-separated, optional)</label>
+                <input type="text" id="tags" name="tags" placeholder="e.g. rooftop, sunset, cocktails">
+            </div>
+
+            <!-- Error message -->
+            {% if error %}
+            <p class="flash-message flash-error">{{ error }}</p>
+            {% endif %}
+
+            <!-- Submit Button -->
+            <button type="submit" class="cta-button" style="width:100%;">Submit Gem</button>
+        </form>
+    </div>
+</section>
+
+<!-- ── Footer ─────────────────────────────────────────────── -->
+<footer class="footer">
+    <div class="container">
+        <p>&copy; 2024 Bangkok Hidden Gems. All rights reserved.</p>
+    </div>
+</footer>
+
+<!-- ── Google Maps URL Parser JS ──────────────────────────── -->
+<script>
+function parseMapsUrl() {
+    const urlInput = document.getElementById('google_maps_url');
+    const nameInput = document.getElementById('name');
+    const addressInput = document.getElementById('address');
+    const url = urlInput.value.trim();
+
+    if (!url) return;
+
+    // Try to extract place info from Google Maps URL patterns
+    let match;
+
+    // Pattern: maps.app.goo.gl/xxx or goo.gl/xxx (short URLs - can't parse without API)
+    if (/^(https?:\/\/)?(maps\.app\.goo\.gl|goo\.gl)\//.test(url)) {
+        alert('Short Google Maps links require manual entry. Please fill in the details below.');
+        return;
+    }
+
+    // Pattern: /place/PLACE_NAME_HERE
+    match = url.match(/\/place\/([^/?#]+)/);
+    if (match) {
+        const placeName = decodeURIComponent(match[1]).replace(/\+/g, ' ');
+        nameInput.value = placeName;
+        addressInput.placeholder = 'Address will be shown on Google Maps';
+    }
+
+    // Pattern: ?q=QUERY or &query=QUERY
+    match = url.match(/[?&](?:q|query)=([^&#]+)/);
+    if (match) {
+        const query = decodeURIComponent(match[1]).replace(/\+/g, ' ');
+        nameInput.value = query;
+    }
+
+    // Pattern: @lat,lng,zoom
+    match = url.match(/@(-?\d+\.?\d*),(-?\d+\.?\d*)/);
+    if (match) {
+        addressInput.placeholder = `Lat: ${match[1]}, Lng: ${match[2]}`;
+    }
+}
+
+// Auto-parse when URL field loses focus
+document.getElementById('google_maps_url').addEventListener('blur', function() {
+    parseMapsUrl();
+});
+
+// Convert photos textarea to JSON array on submit
+document.getElementById('gemForm').addEventListener('submit', function(e) {
+    const photosEl = document.getElementById('photos');
+    if (photosEl.value.trim()) {
+        const urls = photosEl.value.trim().split('\n')
+            .map(u => u.trim())
+            .filter(u => u.length > 0);
+        photosEl.value = JSON.stringify(urls);
+    }
+
+    // Convert tags to JSON array on submit
+    const tagsEl = document.getElementById('tags');
+    if (tagsEl.value.trim()) {
+        const tags = tagsEl.value.split(',')
+            .map(t => t.trim())
+            .filter(t => t.length > 0);
+        tagsEl.value = JSON.stringify(tags);
+    }
+});
+</script>
+
+</body>
+</html>

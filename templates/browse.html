@@ -1,0 +1,96 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Browse Gems — Bangkok Hidden Gems</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='styles.css') }}">
+    <link rel="icon" href="{{ url_for('static', filename='favicon.ico') }}" type="image/x-icon">
+</head>
+<body>
+
+<!-- ── Navigation ─────────────────────────────────────────── -->
+<nav class="navbar">
+    <div class="container">
+        <a href="/" class="navbar-brand">&#x1F3; Bangkok Hidden Gems</a>
+        <div class="navbar-links">
+            <a href="{{ url_for('browse') }}">Browse</a>
+            <a href="{{ url_for('submit') }}">Submit</a>
+            <a href="{{ url_for('signup') }}">Beta</a>
+        </div>
+    </div>
+</nav>
+
+<!-- ── Flash Messages ─────────────────────────────────────── -->
+{% with messages = get_flashed_messages(with_categories=true) %}
+{% if messages %}
+<div class="flash-messages">
+    {% for category, message in messages %}
+    <div class="flash-message flash-{{ category }}">{{ message }}</div>
+    {% endfor %}
+</div>
+{% endif %}
+{% endwith %}
+
+<!-- ── Browse Section ─────────────────────────────────────── -->
+<section class="section">
+    <div class="container">
+        <h1 class="section-title" style="margin-bottom:32px;">Browse Hidden Gems</h1>
+
+        <!-- Search Bar -->
+        <form action="{{ url_for('browse') }}" method="get" class="search-bar">
+            <input type="text" name="q" class="search-input" placeholder="Search gems..." value="{{ query }}">
+            {% if category %}
+            <input type="hidden" name="category" value="">
+            {% endif %}
+        </form>
+
+        <!-- Category Filter Tags -->
+        <div class="filter-tags">
+            <a href="{{ url_for('browse', q=query) }}"
+               class="filter-tag {{ '' if not category }}">All</a>
+            {% for key, cat in categories.items() %}
+            <a href="{{ url_for('browse', q=query, category=key) }}"
+               class="filter-tag {{ 'active' if category == key else '' }}"
+               style="{{ 'color:'+cat.color+';border-color:'+cat.color if category == key }}">
+                {{ cat.name }}
+            </a>
+            {% endfor %}
+        </div>
+
+        <!-- Results Count -->
+        <p style="color:#888;margin-bottom:24px;">{{ gems|length }} gem(s) found</p>
+
+        <!-- Gems Grid -->
+        {% if gems %}
+        <div class="gems-grid">
+            {% for gem in gems %}
+            <a href="{{ url_for('gem_detail', gem_id=gem['id']) }}" class="gem-card">
+                <div class="gem-card-image" style="background-color: {{ categories.get(gem.category, {}).get('color', '#95a5a6') }};">
+                    <span class="gem-card-category">{{ categories.get(gem.category, {}).get('name', gem.category) }}</span>
+                </div>
+                <div class="gem-card-body">
+                    <h3>{{ gem.name }}</h3>
+                    <p class="gem-card-address">{{ gem.address[:60] }}{% if gem.address|length > 60 %}...{% endif %}</p>
+                    <div class="gem-card-rating">&#x2B50; {{ "%.1f"|format(gem.rating) }}</div>
+                </div>
+            </a>
+            {% endfor %}
+        </div>
+        {% else %}
+        <p class="text-center" style="color:#888;font-size:1.1em;">No gems found{% if query %} for "{{ query }}"{% endif %}{% if category %} in {{ categories.get(category,{}).get('name',category) }}{% endif %}.<br>
+            <a href="{{ url_for('submit') }}" style="color:#ff6347;">Be the first to add one!</a></p>
+        {% endif %}
+
+    </div>
+</section>
+
+<!-- ── Footer ─────────────────────────────────────────────── -->
+<footer class="footer">
+    <div class="container">
+        <p>&copy; 2024 Bangkok Hidden Gems. All rights reserved.</p>
+    </div>
+</footer>
+
+</body>
+</html>

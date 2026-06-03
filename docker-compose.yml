@@ -1,0 +1,21 @@
+services:
+  bkkhidden:
+    build: .
+    ports:
+      - "5000:5000"
+    env_file:
+      - .env
+    volumes:
+      # Persist SQLite database across container restarts
+      - db-data:/app
+    environment:
+      - DATABASE_PATH=/app/database.db
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:5000/"]
+      interval: 30s
+      timeout: 5s
+      start_period: 10s
+      retries: 3
+
+volumes:
+  db-data:

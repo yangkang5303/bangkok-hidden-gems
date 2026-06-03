@@ -1,0 +1,242 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Admin Panel — Bangkok Hidden Gems</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='styles.css') }}">
+    <link rel="icon" href="{{ url_for('static', filename='favicon.ico') }}" type="image/x-icon">
+</head>
+<body>
+
+<!-- ── Navigation ─────────────────────────────────────────── -->
+<nav class="navbar">
+    <div class="container">
+        <a href="/" class="navbar-brand">&#x1F3; Bangkok Hidden Gems</a>
+        <div class="navbar-links">
+            <a href="{{ url_for('browse') }}">Browse</a>
+            <a href="{{ url_for('submit') }}">Submit</a>
+            <a href="{{ url_for('signup') }}">Beta</a>
+        </div>
+    </div>
+</nav>
+
+<!-- ── Flash Messages ─────────────────────────────────────── -->
+{% with messages = get_flashed_messages(with_categories=true) %}
+{% if messages %}
+<div class="flash-messages">
+    {% for category, message in messages %}
+    <div class="flash-message flash-{{ category }}">{{ message }}</div>
+    {% endfor %}
+</div>
+{% endif %}
+{% endwith %}
+
+<!-- ── Admin Section ──────────────────────────────────────── -->
+<section class="section">
+    <div class="container">
+        <h1 class="section-title" style="margin-bottom:32px;">Admin Panel</h1>
+
+        <!-- Stats Dashboard -->
+        <div class="admin-stats">
+            <div class="stat-card">
+                <div class="stat-number">{{ total_gems }}</div>
+                <div class="stat-label">Total Gems</div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-number">{{ total_users }}</div>
+                <div class="stat-label">Beta Signups</div>
+            </div>
+        </div>
+
+        <!-- Category Breakdown -->
+        <h2 style="margin-bottom:16px;">By Category</h2>
+        <div style="display:flex;flex-wrap:wrap;gap:8px;margin-bottom:40px;">
+            {% for key, cat in categories.items() %}
+            <span style="padding:6px 16px;border-radius:20px;color:#fff;font-size:0.9em;font-weight:500;background:{{ cat.color }};">
+                {{ cat.name }}: {{ gem_stats.get(key, 0) }}
+            </span>
+            {% endfor %}
+        </div>
+
+        <!-- Tabs -->
+        <h2 style="margin-bottom:16px;">Manage Gems</h2>
+
+        {% if gems %}
+        <table class="admin-table">
+            <thead>
+                <tr>
+                    <th>ID</th>
+                    <th>Name</th>
+                    <th>Category</th>
+                    <th>Rating</th>
+                    <th>Actions</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for gem in gems %}
+                <tr>
+                    <td>{{ gem['id'] }}</td>
+                    <td><strong>{{ gem.name }}</strong></td>
+                    <td>
+                        <span style="display:inline-block;padding:2px 10px;border-radius:12px;color:#fff;font-size:0.8em;background:{{ categories.get(gem.category, {}).get('color', '#95a5a6') }};">
+                            {{ categories.get(gem.category, {}).get('name', gem.category) }}
+                        </span>
+                    </td>
+                    <td>&#x2B50; {{ "%.1f"|format(gem.rating) }}</td>
+                    <td>
+                        <!-- Delete -->
+                        <a href="{{ url_for('admin', delete_gem=gem['id']) }}" class="btn-sm btn-danger" onclick="return confirm('Delete #{{ gem.id }}?')">Delete</a>
+                    </td>
+                </tr>
+
+                <!-- Inline Edit Form -->
+                <tr id="edit-row-{{ gem['id'] }}">
+                    <td colspan="5" style="padding:0;">
+                        <form action="{{ url_for('admin') }}" method="post" style="display:none;padding:16px;background:#f8f9fa;" class="gem-edit-form">
+                            <input type="hidden" name="gem_id" value="{{ gem['id'] }}">
+                            <div style="display:flex;gap:12px;flex-wrap:wrap;align-items:end;">
+                                <div style="flex:1;min-width:200px;">
+                                    <label>Name</label>
+                                    <input type="text" name="name" value="{{ gem.name }}" required>
+                                </div>
+                                <div style="flex:1;min-width:200px;">
+                                    <label>Description</label>
+                                    <input type="text" name="description" value="{{ gem.description or '' }}">
+                                </div>
+                                <div style="flex:1;min-width:200px;">
+                                    <label>Address</label>
+                                    <input type="text" name="address" value="{{ gem.address or '' }}">
+                                </div>
+                                <div style="width:140px;">
+                                    <label>Category</label>
+                                    <select name="category">
+                                        {% for key, cat in categories.items() %}
+                                        <option value="{{ key }}" {{ 'selected' if gem.category == key }}>
+                                            {{ cat.name }}
+                                        </option>
+                                        {% endfor %}
+                                    </select>
+                                </div>
+                                <button type="submit" name="update_gem" value="1" class="btn-sm btn-primary">Save</button>
+                            </div>
+                        </form>
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+        {% else %}
+        <p style="color:#888;">No gems yet. <a href="{{ url_for('submit') }}" style="color:#ff6347;">Add one!</a></p>
+        {% endif %}
+
+        <!-- Users Section -->
+        <h2 style="margin:48px 0 16px;">Beta Signups</h2>
+
+        {% if users %}
+        <table class="admin-table">
+            <thead>
+                <tr>
+                    <th>ID</th>
+                    <th>Email</th>
+                    <th>Phone</th>
+                    <th>Notes</th>
+                    <th>Date</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for user in users %}
+                <tr>
+                    <td>{{ user['id'] }}</td>
+                    <td><a href="mailto:{{ user.email }}">{{ user.email }}</a></td>
+                    <td>{{ user.phone or '-' }}</td>
+                    <td style="max-width:200px;overflow:hidden;text-overflow:ellipsis;">{{ user.notes or '-' }}</td>
+                    <td>{{ user.created_at[:10] if user.created_at else '' }}</td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+        {% else %}
+        <p style="color:#888;">No beta signups yet.</p>
+        {% endif %}
+
+    </div>
+</section>
+
+<!-- ── Footer ─────────────────────────────────────────────── -->
+<footer class="footer">
+    <div class="container">
+        <p>&copy; 2024 Bangkok Hidden Gems. All rights reserved.</p>
+    </div>
+</footer>
+
+<!-- ── JS: Toggle inline edit forms ───────────────────────── -->
+<script>
+document.querySelectorAll('.admin-table tbody tr').forEach(function(row) {
+    const deleteBtn = row.querySelector('.btn-danger');
+    if (!deleteBtn) return;
+
+    // Find the corresponding edit row (next sibling)
+    let editRow = row.nextElementSibling;
+    while (editRow && !editRow.classList.contains('gem-edit-form')) {
+        editRow = editRow.nextElementSibling;
+    }
+    if (!editRow) return;
+
+    deleteBtn.addEventListener('click', function(e) {
+        // Don't toggle if it's the confirm dialog for deletion
+        if (e.detail && e.detail === 1) return;
+    });
+});
+
+// Override: clicking Delete shows confirmation, then toggles edit form on cancel
+document.querySelectorAll('.btn-danger').forEach(function(btn) {
+    btn.addEventListener('click', function(e) {
+        const href = this.getAttribute('href');
+        // If it has delete_gem param, let the default link behavior handle it after confirm
+        if (href && href.includes('delete_gem')) {
+            e.preventDefault();
+            const confirmed = confirm('Are you sure you want to delete this gem? This cannot be undone.');
+            if (confirmed) {
+                window.location.href = href;
+            } else {
+                // User cancelled — toggle the edit form instead
+                let editRow = this.closest('tr').nextElementSibling;
+                while (editRow && !editRow.classList.contains('gem-edit-form')) {
+                    editRow = editRow.nextElementSibling;
+                }
+                if (editRow) {
+                    const form = editRow.querySelector('.gem-edit-form');
+                    if (form.style.display === 'none' || !form.style.display) {
+                        form.style.display = 'block';
+                    } else {
+                        form.style.display = 'none';
+                    }
+                }
+            }
+        }
+    });
+});
+
+// Toggle edit form when clicking the gem name (not delete)
+document.querySelectorAll('.admin-table tbody td strong').forEach(function(nameEl) {
+    nameEl.addEventListener('click', function() {
+        const row = this.closest('tr');
+        let editRow = row.nextElementSibling;
+        while (editRow && !editRow.classList.contains('gem-edit-form')) {
+            editRow = editRow.nextElementSibling;
+        }
+        if (editRow) {
+            const form = editRow.querySelector('.gem-edit-form');
+            if (form.style.display === 'none' || !form.style.display) {
+                form.style.display = 'block';
+            } else {
+                form.style.display = 'none';
+            }
+        }
+    });
+});
+</script>
+
+</body>
+</html>

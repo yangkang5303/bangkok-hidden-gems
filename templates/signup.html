@@ -1,0 +1,80 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Join the Beta — Bangkok Hidden Gems</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='styles.css') }}">
+    <link rel="icon" href="{{ url_for('static', filename='favicon.ico') }}" type="image/x-icon">
+</head>
+<body>
+
+<!-- ── Navigation ─────────────────────────────────────────── -->
+<nav class="navbar">
+    <div class="container">
+        <a href="/" class="navbar-brand">&#x1F3; Bangkok Hidden Gems</a>
+        <div class="navbar-links">
+            <a href="{{ url_for('browse') }}">Browse</a>
+            <a href="{{ url_for('submit') }}">Submit</a>
+            <a href="{{ url_for('signup') }}">Beta</a>
+        </div>
+    </div>
+</nav>
+
+<!-- ── Flash Messages ─────────────────────────────────────── -->
+{% with messages = get_flashed_messages(with_categories=true) %}
+{% if messages %}
+<div class="flash-messages">
+    {% for category, message in messages %}
+    <div class="flash-message flash-{{ category }}">{{ message }}</div>
+    {% endfor %}
+</div>
+{% endif %}
+{% endwith %}
+
+<!-- ── Signup Section ─────────────────────────────────────── -->
+<section class="section">
+    <div class="container">
+        <h1 class="section-title" style="margin-bottom:8px;">Join the Beta</h1>
+        <p class="section-subtitle">Sign up now to get early access to discover Bangkok's hidden gems.</p>
+
+        <form action="{{ url_for('signup') }}" method="post" class="form-container">
+
+            <!-- Error message -->
+            {% if error %}
+            <p class="flash-message flash-error">{{ error }}</p>
+            {% endif %}
+
+            <div class="form-group">
+                <label for="email">&#x2709; Email Address *</label>
+                <input type="email" id="email" name="email" required placeholder="you@example.com">
+            </div>
+
+            <div class="form-group">
+                <label for="phone">&#x1F4DE; Phone Number (optional)</label>
+                <input type="tel" id="phone" name="phone" placeholder="+66 xxx xxxx">
+            </div>
+
+            <div class="form-group">
+                <label for="notes">&#x1F4DD; Additional Notes (optional)</label>
+                <textarea id="notes" name="notes" rows="3" placeholder="What kind of spots are you most interested in?"></textarea>
+            </div>
+
+            <button type="submit" class="cta-button" style="width:100%;">Sign Up</button>
+        </form>
+
+        <p class="text-center mt-2">
+            <a href="{{ url_for('index') }}" style="color:#ff6347;">&larr; Back to Home</a>
+        </p>
+    </div>
+</section>
+
+<!-- ── Footer ─────────────────────────────────────────────── -->
+<footer class="footer">
+    <div class="container">
+        <p>&copy; 2024 Bangkok Hidden Gems. All rights reserved.</p>
+    </div>
+</footer>
+
+</body>
+</html>
